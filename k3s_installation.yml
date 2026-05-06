@@ -1,0 +1,23 @@
+---
+- name: K3s installation on Debian VM
+  hosts: k3s_master
+  become: yes
+
+  tasks:
+    - name: Download and execute the K3s installation script
+      shell: curl -sfL https://get.k3s.io | sh -
+
+    - name: Ensure the K3s service is started and enabled
+      service:
+        name: k3s
+        state: started
+        enabled: yes
+
+    - name: Verify that the Kubernetes cluster is responding
+      command: k3s kubectl get nodes
+      register: k3s_status
+      changed_when: false
+
+    - name: Display the cluster status
+      debug:
+        msg: "{{ k3s_status.stdout_lines }}"

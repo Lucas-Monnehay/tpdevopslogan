@@ -1,0 +1,45 @@
+---
+- name: Déploiement de la base de donnée
+  hosts: k3s_master
+  become: yes
+  
+  tasks:
+    - name: Création du répertoire
+      file:
+        path: /home/vagrant/kubernetes/
+        state: directory
+        owner: vagrant
+        group: vagrant
+    
+    
+    - name: Copie des fichiers
+      copy:
+        src: "{{ item }}"
+        dest: /home/vagrant/kubernetes/
+        owner: vagrant
+        group: vagrant
+      loop:
+        - mysql.yml
+        - app.yml
+        - scale.yml
+        - init_database.sql
+        
+    - name: Création de la ConfigMap
+      shell: k3s kubectl create configmap init-map-database --from-file=/home/vagrant/kubernetes/init_database.sql -o yaml --dry-run=client | k3s kubectl apply --validate=false -f -
+      
+    - name: Application des manifests
+      command: k3s kubectl apply -f /home/vagrant/kubernetes/{{ item }}
+      loop:
+        - mysql.yml
+        - app.yml
+        - scale.yml
+        
+    - name: Récupération du statut des pods
+      command: k3s kubectl get pods
+      register: pods_status
+      changed_when: false
+      
+      
+    - name: Affichage du statut des pods 
+      debug:
+        msg: "{{ pods_status.stdout_lines }}"
